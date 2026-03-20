@@ -1,0 +1,168 @@
+/* CONFIGURAÇÕES GERAIS */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+body {
+    background: #f5f6fa;
+    color: #333;
+    line-height: 1.6;
+}
+
+.container {
+    width: 90%;
+    max-width: 1200px;
+    margin: auto;
+}
+
+/* HEADER (AZUL DO PROTÓTIPO) */
+.header {
+    background: #0a3d62;
+    color: white;
+    padding: 15px 0;
+}
+
+.header .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    font-size: 22px;
+    font-weight: bold;
+    color: white;
+    text-decoration: none;
+}
+
+nav a {
+    color: white;
+    margin-left: 20px;
+    text-decoration: none;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+nav a:hover {
+    color: #27ae60;
+}
+
+/* BANNER PRINCIPAL */
+.banner {
+    background: linear-gradient(120deg, #0a3d62, #3c6382);
+    color: white;
+    padding: 60px 20px;
+    text-align: center;
+}
+
+.banner h1 {
+    font-size: 2.5rem;
+    margin-bottom: 15px;
+}
+
+/* GRID DE APOSTILAS (RESPONSIVO) */
+.grid {
+    display: grid;
+    /* Desktop: 4 colunas | Tablet: 2 colunas | Celular: 1 coluna */
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 25px;
+    margin-top: 40px;
+}
+
+/* CARDS DE PRODUTO */
+.card {
+    background: white;
+    border-radius: 12px;
+    padding: 15px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+}
+
+.card img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.card h3 {
+    margin: 15px 0;
+    font-size: 1.2rem;
+    color: #0a3d62;
+}
+
+.preco {
+    color: #27ae60;
+    font-size: 1.4rem;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+/* BOTÃO DE COMPRA (VERDE) */
+.btn {
+    display: inline-block;
+    background: #27ae60;
+    color: white;
+    padding: 12px 25px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: bold;
+    width: 100%;
+    border: none;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+
+.btn:hover {
+    background: #219150;
+}
+
+/* FOOTER */
+.footer {
+    background: #222;
+    color: #ccc;
+    margin-top: 60px;
+    padding: 40px 0;
+}
+
+.footer-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 30px;
+}
+
+.footer h4 {
+    color: white;
+    margin-bottom: 15px;
+}
+
+.footer a {
+    color: #999;
+    text-decoration: none;
+    display: block;
+    margin-bottom: 8px;
+}
+
+/* MEDIA QUERIES (RESPONSIVIDADE EXTRA) */
+@media (max-width: 768px) {
+    .header .container {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    nav {
+        margin-top: 15px;
+    }
+    
+    .banner h1 {
+        font-size: 1.8rem;
+    }
+}
