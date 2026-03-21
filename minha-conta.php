@@ -2,48 +2,47 @@
 require_once 'includes/config.php';
 include 'includes/header.php';
 
-// Proteção: precisa estar logado
 if (!isset($_SESSION['usuario_id'])) {
     header("Location: login.php");
     exit;
 }
 
-$usuario_id = $_SESSION['usuario_id'];
+// Pegamos o e-mail da sessão (é mais seguro que o ID em alguns casos de teste)
+$usuario_email = $_SESSION['usuario_email'] ?? ''; 
 
-// Busca apostilas que o usuário comprou e que já estão com status 'pago'
-$sql = "SELECT a.id, a.titulo, a.imagem, p.data_pedido, p.status 
+$sql = "SELECT a.id, a.titulo, a.imagem, p.data_pedido 
         FROM apostilas a
         INNER JOIN itens_pedido ip ON a.id = ip.apostila_id
         INNER JOIN pedidos p ON ip.pedido_id = p.id
-        WHERE p.usuario_id = :user AND p.status = 'pago'
-        ORDER BY p.data_pedido DESC";
+        INNER JOIN usuarios u ON p.usuario_id = u.id
+        WHERE u.email = :email 
+        AND p.status = 'pago'
+        ORDER BY p.id DESC";
 
 $stmt = $pdo->prepare($sql);
-$stmt->execute([':user' => $usuario_id]);
+$stmt->execute([':email' => $_SESSION['usuario_email']]);
 $compras = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <main class="container" style="margin-top: 40px; min-height: 70vh;">
-    <h2 style="color: #0a3d62;">Minhas Apostilas</h2>
-    <p>Olá, <strong><?php echo $_SESSION['usuario_nome']; ?></strong>! Aqui estão seus materiais liberados para estudo.</p>
+    <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 30px;">
+        <h2>Minhas Apostilas Liberadas</h2>
+        <p>Usuário: <strong><?php echo $_SESSION['usuario_email']; ?></strong></p>
+    </div>
 
-    <div class="grid" style="margin-top: 30px;">
+    <div class="grid">
         <?php if (count($compras) > 0): ?>
             <?php foreach ($compras as $item): ?>
-                <div class="card" style="border-top: 5px solid #27ae60;">
-                    <img src="uploads/capas/<?php echo $item['imagem']; ?>" alt="Capa" onerror="this.src='https://via.placeholder.com/150x200?text=PDF'">
-                    <h3><?php echo $item['titulo']; ?></h3>
-                    <p style="font-size: 12px; color: #999;">Liberado em: <?php echo date('d/m/Y', strtotime($item['data_pedido'])); ?></p>
-                    
-                    <a href="download.php?id=<?php echo $item['id']; ?>" class="btn" style="margin-top: 15px; background: #0a3d62;">
-                        📥 Baixar Apostila (PDF)
-                    </a>
+                <div class="card" style="border-top: 5px solid #27ae60; padding: 20px;">
+                    <img src="uploads/capas/<?php echo $item['imagem']; ?>" style="height: 180px; object-fit: cover;">
+                    <h3 style="font-size: 1.1rem; margin: 15px 0;"><?php echo $item['titulo']; ?></h3>
+                    <a href="download.php?id=<?php echo $item['id']; ?>" class="btn" style="background: #0a3d62;">📥 BAIXAR PDF</a>
                 </div>
             <?php endforeach; ?>
         <?php else: ?>
-            <div style="grid-column: 1/-1; text-align: center; padding: 50px; background: white; border-radius: 10px; border: 1px dashed #ccc;">
-                <p>Você ainda não possui downloads liberados ou o pagamento está em processamento.</p>
-                <a href="index.php" style="color: #27ae60; font-weight: bold; text-decoration: none;">Ir para a Loja</a>
+            <div style="grid-column: 1/-1; text-align: center; padding: 40px; border: 2px dashed #ccc;">
+                <p>Nenhuma apostila encontrada como "PAGA" para este e-mail no banco de dados.</p>
+                <p>Status atual no banco: <strong>Verifique se o pedido está como 'pago' na tabela pedidos.</strong></p>
             </div>
         <?php endif; ?>
     </div>

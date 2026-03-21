@@ -1,7 +1,6 @@
 <?php
 require_once 'includes/config.php';
 
-// 1. Segurança: Verifica se o usuário está logado e se os dados vieram via POST
 if (!isset($_SESSION['usuario_id']) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: index.php");
     exit;
@@ -13,53 +12,44 @@ $metodo      = $_POST['metodo'];
 $valor_total = $_POST['valor_total'];
 
 try {
-    // Começa uma transação no banco (ou grava tudo ou não grava nada)
     $pdo->beginTransaction();
 
-    // 2. Criar o registro na tabela de PEDIDOS
-    $sqlPedido = "INSERT INTO pedidos (usuario_id, valor_total, status) VALUES (:user, :valor, 'pendente')";
+    // 1. VERIFICAÇÃO DE ESTOQUE ANTES DE TUDO (Trava de Segurança)
+    $stmtCheck = $pdo->prepare("SELECT estoque, titulo FROM apostilas WHERE id = :id FOR UPDATE");
+    $stmtCheck->execute([':id' => $apostila_id]);
+    $resEstoque = $stmtCheck->fetch(PDO::FETCH_ASSOC);
+
+    if (!$resEstoque || $resEstoque['estoque'] <= 0) {
+        $pdo->rollBack();
+        die("<script>alert('Desculpe! O material " . $resEstoque['titulo'] . " acaba de esgotar.'); window.location.href='index.php';</script>");
+    }
+
+    // 2. Criar o Pedido
+    $sqlPedido = "INSERT INTO pedidos (usuario_id, valor_total, status, data_pedido) VALUES (:user, :valor, 'pendente', NOW())";
     $stmtPedido = $pdo->prepare($sqlPedido);
-    $stmtPedido->execute([
-        ':user'  => $usuario_id,
-        ':valor' => $valor_total
-    ]);
-    
+    $stmtPedido->execute([':user' => $usuario_id, ':valor' => $valor_total]);
     $pedido_id = $pdo->lastInsertId();
 
-    // 3. Criar o registro na tabela de ITENS_PEDIDO
-    $sqlItem = "INSERT INTO itens_pedido (pedido_id, apostila_id, preco) VALUES (:ped, :apo, :preco)";
+    // 3. Criar o Item do Pedido (Incluindo a quantidade 1)
+    $sqlItem = "INSERT INTO itens_pedido (pedido_id, apostila_id, quantidade, preco) VALUES (:ped, :apo, 1, :preco)";
     $stmtItem = $pdo->prepare($sqlItem);
-    $stmtItem->execute([
-        ':ped'   => $pedido_id,
-        ':apo'   => $apostila_id,
-        ':preco' => $valor_total
-    ]);
+    $stmtItem->execute([':ped' => $pedido_id, ':apo' => $apostila_id, ':preco' => $valor_total]);
 
-    // 4. Criar o registro na tabela de PAGAMENTOS
+    // 4. Criar o registro de Pagamento
     $sqlPag = "INSERT INTO pagamentos (pedido_id, metodo, valor, status) VALUES (:ped, :met, :val, 'pendente')";
     $stmtPag = $pdo->prepare($sqlPag);
-    $stmtPag->execute([
-        ':ped' => $pedido_id,
-        ':met' => $metodo,
-        ':val' => $valor_total
-    ]);
+    $stmtPag->execute([':ped' => $pedido_id, ':met' => $metodo, ':val' => $valor_total]);
+
+    // 5. BAIXA NO ESTOQUE (Já reserva o produto para o cliente)
+    $sqlBaixa = "UPDATE apostilas SET estoque = estoque - 1 WHERE id = :id";
+    $pdo->prepare($sqlBaixa)->execute([':id' => $apostila_id]);
 
     $pdo->commit();
-
-    /**
-     * 🔔 NOTIFICAÇÃO E INTEGRAÇÃO 
-     * Aqui o sistema enviaria os dados para o Mercado Pago/PagSeguro.
-     * Como você está em ambiente local (Wamp), vamos simular a finalização 
-     * e redirecionar para uma página de "Aguardando Pagamento".
-     */
-
-    // Simulação de aviso por e-mail (Isso funcionará quando o site estiver online)
-    // mail("admin@apostilas2026.com", "Novo Pedido #$pedido_id", "Alguém iniciou uma compra de R$ $valor_total");
 
     header("Location: status_pagamento.php?pedido=$pedido_id&metodo=$metodo");
     exit;
 
 } catch (Exception $e) {
     $pdo->rollBack();
-    die("Erro ao processar pedido: " . $e->getMessage());
+    die("Erro ao processar: " . $e->getMessage());
 }

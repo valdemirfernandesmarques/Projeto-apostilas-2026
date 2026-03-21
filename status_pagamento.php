@@ -35,7 +35,7 @@ $metodo    = $_GET['metodo'] ?? '';
             💡 Assim que o pagamento for confirmado, você receberá um e-mail e o botão de <strong>Download</strong> será liberado na sua conta.
         </p>
         
-        <a href="index.php" style="display: inline-block; margin-top: 20px; color: #0a3d62; text-decoration: none; font-weight: bold;">← Voltar para a Loja</a>
+        <a href="minha-conta.php" style="display: inline-block; margin-top: 20px; color: #0a3d62; text-decoration: none; font-weight: bold;">← Download pronto para baixar</a>
     </div>
 </main>
 

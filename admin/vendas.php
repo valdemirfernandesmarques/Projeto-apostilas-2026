@@ -2,32 +2,40 @@
 require_once '../includes/config.php';
 require_once 'admin_check.php';
 
-// Lógica para Simular o Webhook (Confirmar pagamento manualmente)
+// Lógica para Aprovação Manual (Simulando Webhook)
 if (isset($_GET['confirmar_id'])) {
     $id_pedido = $_GET['confirmar_id'];
-    $sql = "UPDATE pedidos SET status = 'pago' WHERE id = :id";
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute([':id' => $id_pedido]);
     
-    // Atualiza também a tabela de pagamentos vinculada
-    $pdo->prepare("UPDATE pagamentos SET status = 'aprovado', data_pagamento = NOW() WHERE pedido_id = :id")
-        ->execute([':id' => $id_pedido]);
+    try {
+        $pdo->beginTransaction();
 
-    header("Location: vendas.php?sucesso=1");
-    exit;
+        // Atualiza status do pedido
+        $pdo->prepare("UPDATE pedidos SET status = 'pago' WHERE id = :id")->execute([':id' => $id_pedido]);
+        
+        // Atualiza status do pagamento (MANTENDO O MÉTODO ORIGINAL)
+        $pdo->prepare("UPDATE pagamentos SET status = 'aprovado', data_pagamento = NOW() WHERE pedido_id = :id")
+            ->execute([':id' => $id_pedido]);
+
+        $pdo->commit();
+        header("Location: vendas.php?sucesso=1");
+        exit;
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        die("Erro ao aprovar: " . $e->getMessage());
+    }
 }
 
-$vendas = $pdo->query("SELECT p.*, u.nome as cliente, u.email 
+$vendas = $pdo->query("SELECT p.*, u.nome as cliente, u.email, pag.metodo 
                        FROM pedidos p 
                        INNER JOIN usuarios u ON p.usuario_id = u.id 
+                       LEFT JOIN pagamentos pag ON p.id = pag.pedido_id
                        ORDER BY p.data_pedido DESC")->fetchAll(PDO::FETCH_ASSOC);
 ?>
-
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Vendas e Relatórios - Admin</title>
+    <title>Vendas - Admin</title>
     <link rel="stylesheet" href="../assets/style.css">
     <style>
         .admin-layout { display: flex; min-height: 100vh; }
@@ -38,6 +46,7 @@ $vendas = $pdo->query("SELECT p.*, u.nome as cliente, u.email
         th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
         .status-pago { color: #27ae60; font-weight: bold; }
         .status-pendente { color: #e67e22; font-weight: bold; }
+        .badge-metodo { background: #eee; padding: 3px 8px; border-radius: 5px; font-size: 11px; text-transform: uppercase; }
     </style>
 </head>
 <body>
@@ -51,15 +60,15 @@ $vendas = $pdo->query("SELECT p.*, u.nome as cliente, u.email
     </div>
 
     <div class="content">
-        <h1 style="color: #0a3d62;">Relatório de Vendas</h1>
+        <h1>Relatório de Vendas</h1>
         <table>
             <thead>
                 <tr>
-                    <th>ID</th>
-                    <th>Cliente / E-mail</th>
+                    <th>Pedido</th>
+                    <th>Cliente</th>
+                    <th>Método</th>
                     <th>Valor</th>
                     <th>Status</th>
-                    <th>Data</th>
                     <th>Ação</th>
                 </tr>
             </thead>
@@ -68,14 +77,14 @@ $vendas = $pdo->query("SELECT p.*, u.nome as cliente, u.email
                 <tr>
                     <td>#<?php echo $v['id']; ?></td>
                     <td><?php echo $v['cliente']; ?><br><small><?php echo $v['email']; ?></small></td>
+                    <td><span class="badge-metodo"><?php echo $v['metodo'] ?? 'N/D'; ?></span></td>
                     <td>R$ <?php echo number_format($v['valor_total'], 2, ',', '.'); ?></td>
                     <td class="status-<?php echo $v['status']; ?>"><?php echo strtoupper($v['status']); ?></td>
-                    <td><?php echo date('d/m/Y H:i', strtotime($v['data_pedido'])); ?></td>
                     <td>
                         <?php if($v['status'] == 'pendente'): ?>
                             <a href="vendas.php?confirmar_id=<?php echo $v['id']; ?>" class="btn" style="padding: 5px 10px; font-size: 12px;">Aprovar Pagamento</a>
                         <?php else: ?>
-                            ✅ Finalizado
+                            ✅ Pago
                         <?php endif; ?>
                     </td>
                 </tr>
