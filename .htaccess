@@ -1,0 +1,18 @@
+# 1. Impede que as pessoas vejam a lista de arquivos das pastas
+Options -Indexes
+
+# 2. Ativa o mecanismo de reescrita de URL
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Removida a regra de HTTPS para não dar erro no Wamp local
+</IfModule>
+
+# 3. PROTEÇÃO DE ARQUIVOS SENSÍVEIS
+<Files "includes/config.php">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</Files>
+
+# 4. DEFINIR PÁGINA INICIAL
+DirectoryIndex index.php

@@ -9,8 +9,7 @@ if (!isset($_SESSION['usuario_id'])) {
 $usuario_id  = $_SESSION['usuario_id'];
 $apostila_id = $_GET['id'] ?? 0;
 
-// 2. VERIFICAÇÃO DE SEGURANÇA E BUSCA DO PEDIDO: 
-// O usuário pagou por esta apostila? Se sim, pegamos o ID do pedido para o log.
+// 2. VERIFICAÇÃO DE SEGURANÇA E BUSCA DO PEDIDO
 $sql = "SELECT p.id as pedido_id, p.status 
         FROM pedidos p 
         INNER JOIN itens_pedido ip ON p.id = ip.pedido_id 
@@ -27,7 +26,7 @@ if (!$pedido) {
     die("Acesso negado. O pagamento desta apostila ainda não foi confirmado ou você não possui permissão.");
 }
 
-// 3. Busca o nome do arquivo PDF no banco
+// 3. Busca o nome do arquivo no banco (pode ser .pdf ou .zip)
 $sqlFile = "SELECT arquivo_pdf, titulo FROM apostilas WHERE id = :id LIMIT 1";
 $stmtFile = $pdo->prepare($sqlFile);
 $stmtFile->execute([':id' => $apostila_id]);
@@ -37,13 +36,13 @@ if (!$apostila) {
     die("Erro: Material não encontrado no sistema.");
 }
 
-$caminho_arquivo = "uploads/pdfs/" . $apostila['arquivo_pdf'];
+$nome_arquivo_db = $apostila['arquivo_pdf'];
+$caminho_arquivo = "uploads/pdfs/" . $nome_arquivo_db;
 
 // 4. Verifica se o arquivo existe fisicamente na pasta
 if (file_exists($caminho_arquivo)) {
     
-    // REGISTRO DE LOG (Antes de iniciar o download para não dar conflito de Header)
-    // Agora enviamos o pedido_id que sua tabela exige
+    // REGISTRO DE LOG
     try {
         $sqlLog = "INSERT INTO downloads (usuario_id, apostila_id, pedido_id, data_download) 
                    VALUES (:u, :a, :p, NOW())";
@@ -54,29 +53,39 @@ if (file_exists($caminho_arquivo)) {
             ':p' => $pedido['pedido_id']
         ]);
     } catch (PDOException $e) {
-        // Log de erro silencioso para não interromper o download do cliente
+        // Erro silencioso
     }
 
-    // 5. Configuração de Headers para Forçar o Download
+    // 5. LÓGICA INTELIGENTE DE EXTENSÃO
+    $extensao = strtolower(pathinfo($nome_arquivo_db, PATHINFO_EXTENSION));
+    
+    // Limpa qualquer saída anterior para evitar corromper o arquivo
+    if (ob_get_level()) ob_end_clean();
+
     header('Content-Description: File Transfer');
-    header('Content-Type: application/pdf');
-    // Sanitiza o título para o nome do arquivo não ter caracteres estranhos
-    $nome_arquivo_limpo = str_replace([' ', '/', '\\'], '_', $apostila['titulo']);
-    header('Content-Disposition: attachment; filename="' . $nome_arquivo_limpo . '.pdf"');
+    
+    // Define o tipo de conteúdo dinamicamente
+    if ($extensao === 'zip') {
+        header('Content-Type: application/zip');
+    } else {
+        header('Content-Type: application/pdf');
+    }
+
+    // Sanitiza o título para o nome do arquivo baixado
+    $nome_exibicao = str_replace([' ', '/', '\\'], '_', $apostila['titulo']);
+    
+    // Força o download com a extensão correta (.pdf ou .zip)
+    header('Content-Disposition: attachment; filename="' . $nome_exibicao . '.' . $extensao . '"');
     header('Content-Transfer-Encoding: binary');
     header('Expires: 0');
     header('Cache-Control: must-revalidate');
     header('Pragma: public');
     header('Content-Length: ' . filesize($caminho_arquivo));
     
-    // Limpa o buffer de saída para evitar arquivos corrompidos
-    ob_clean();
-    flush();
-    
-    // Lê o arquivo e envia para o navegador do usuário
+    // Lê o arquivo e envia
     readfile($caminho_arquivo);
     exit;
 
 } else {
-    die("Erro crítico: O arquivo físico não foi encontrado no servidor. Por favor, contate o suporte informando o erro.");
+    die("Erro crítico: O arquivo físico não foi encontrado no servidor.");
 }

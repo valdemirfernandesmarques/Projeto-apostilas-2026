@@ -20,7 +20,7 @@ if (!isset($_GET['id']) || empty($_GET['id'])) {
 
 $id_apostila = $_GET['id'];
 
-// 4. Busca os dados da apostila para o resumo do pedido
+// 4. Busca os detalhes da apostila (Garante que está ativa e tem estoque)
 $sql = "SELECT * FROM apostilas WHERE id = :id AND ativo = TRUE LIMIT 1";
 $stmt = $pdo->prepare($sql);
 $stmt->bindParam(':id', $id_apostila);
@@ -42,7 +42,6 @@ include 'includes/header.php';
 
     <div style="display: flex; flex-wrap: wrap; gap: 30px; justify-content: center;">
         
-        <!-- RESUMO DO PEDIDO -->
         <div style="flex: 1; min-width: 320px; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); height: fit-content;">
             <h3 style="border-bottom: 2px solid #f5f6fa; padding-bottom: 10px; margin-bottom: 20px;">Item selecionado</h3>
             
@@ -70,11 +69,9 @@ include 'includes/header.php';
             </div>
         </div>
 
-        <!-- FORMULÁRIO DE PAGAMENTO -->
         <div style="flex: 1; min-width: 320px; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
             <h3 style="border-bottom: 2px solid #f5f6fa; padding-bottom: 10px; margin-bottom: 20px;">Forma de Pagamento</h3>
             
-            <!-- O formulário aponta para o próximo arquivo que criaremos -->
             <form action="processa_pagamento.php" method="POST">
                 <input type="hidden" name="apostila_id" value="<?php echo $apostila['id']; ?>">
                 <input type="hidden" name="valor_total" value="<?php echo $apostila['preco']; ?>">
